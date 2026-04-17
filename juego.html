@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dashboard interactivo para gestión de inventario en mundos abiertos.">
+    <meta name="author" content="Programador Pro">
+    <title>OpenWorld Dashboard | Pro Edition</title>
+    
+    <style>
+        /* =========================================
+           1. CUSTOM PROPERTIES (Variables CSS)
+           ========================================= */
+        :root {
+            /* Tema Claro (Por defecto) */
+            --bg-color: #f4f4f9;
+            --text-color: #2b2d42;
+            --card-bg: #ffffff;
+            --primary: #ef233c;
+            --primary-hover: #d90429;
+            --border-radius: 12px;
+            --transition-speed: 0.3s;
+        }
+
+        [data-theme="dark"] {
+            /* Tema Oscuro */
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --card-bg: #1e293b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+        }
+
+        /* =========================================
+           2. RESET & BASE
+           ========================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            line-height: 1.5;
+            padding: 2rem;
+        }
+
+        /* =========================================
+           3. LAYOUT (CSS Grid & Flexbox)
+           ========================================= */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--card-bg);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* =========================================
+           4. COMPONENTES (Metodología BEM)
+           ========================================= */
+        /* Componente: Tarjeta */
+        .card {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card__title {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .card__text {
+            opacity: 0.8;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        /* Componente: Botón */
+        .btn {
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color var(--transition-speed) ease, transform 0.1s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn:active {
+            transform: scale(0.95); /* Efecto click */
+        }
+
+        /* Utilidad: Ocultar visualmente pero dejar para lectores de pantalla */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div>
+            <h1>Centro de Comando</h1>
+            <p style="opacity: 0.7;">Estado actual de la misión</p>
+        </div>
+        <button id="theme-toggle" class="btn" aria-label="Cambiar tema oscuro/claro">
+            Cambiar Tema
+        </button>
+    </header>
+
+    <main class="dashboard-grid">
+        <article class="card">
+            <h2 class="card__title">Inventario</h2>
+            <p class="card__text">Espacio disponible: 45/100 slots. Peso actual: 32kg. No estás sobrecargado.</p>
+            <button class="btn js-action-btn" data-action="optimizar">Optimizar Espacio</button>
+        </article>
+
+        <article class="card">
+            <h2 class="card__title">Misiones Activas</h2>
+            <p class="card__text">Tienes 3 misiones principales y 12 secundarias rastreadas en el mapa.</p>
+            <button class="btn js-action-btn" data-action="ver_mapa">Abrir Mapa</button>
+        </article>
+
+        <article class="card">
+            <h2 class="card__title">Habilidades</h2>
+            <p class="card__text">Puntos de habilidad disponibles: 3. Rama de sigilo recomendada para el próximo nivel.</p>
+            <button class="btn js-action-btn" data-action="gastar_puntos">Asignar Puntos</button>
+        </article>
+    </main>
+
+    <script>
+        /**
+         * =========================================
+         * LÓGICA JAVASCRIPT (ES6+ Modularizado)
+         * =========================================
+         */
+
+        // 1. GESTIÓN DEL TEMA (Dark/Light Mode con LocalStorage)
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const htmlElement = document.documentElement;
+
+        // Verificar si el usuario ya tenía una preferencia guardada
+        const savedTheme = localStorage.getItem('app-theme');
+        if (savedTheme) {
+            htmlElement.setAttribute('data-theme', savedTheme);
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('app-theme', newTheme); // Guardar preferencia
+        });
+
+        // 2. DELEGACIÓN DE EVENTOS (Mejor rendimiento)
+        // En lugar de poner un EventListener a cada botón, escuchamos el contenedor principal.
+        const dashboard = document.querySelector('.dashboard-grid');
+
+        dashboard.addEventListener('click', (event) => {
+            // Comprobar si lo que se clickeó tiene la clase del botón de acción
+            if (event.target.classList.contains('js-action-btn')) {
+                const action = event.target.getAttribute('data-action');
+                
+                // Switch case moderno para manejar múltiples acciones escalablemente
+                switch(action) {
+                    case 'optimizar':
+                        alert('🛠️ Ordenando inventario por rareza de objetos...');
+                        break;
+                    case 'ver_mapa':
+                        alert('🗺️ Abriendo mapa de la región central...');
+                        break;
+                    case 'gastar_puntos':
+                        alert('✨ Árbol de habilidades desbloqueado.');
+                        break;
+                    default:
+                        console.warn('Acción no reconocida');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
